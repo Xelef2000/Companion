@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Mssl7-companion
+Exec=mssl7-companion
+Icon=dev.niederer.Companion
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=GTK;
+StartupNotify=true
+DBusActivatable=true

@@ -1,0 +1,84 @@
+{
+    "id" : "dev.niederer.Companion",
+    "runtime" : "org.gnome.Platform",
+    "runtime-version" : "48",
+    "sdk" : "org.gnome.Sdk",
+    "command" : "mssl7-companion",
+    "finish-args" : [
+        "--share=network",
+        "--share=ipc",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--socket=wayland"
+    ],
+    "cleanup" : [
+        "/include",
+        "/lib/pkgconfig",
+        "/man",
+        "/share/doc",
+        "/share/gtk-doc",
+        "/share/man",
+        "/share/pkgconfig",
+        "*.la",
+        "*.a"
+    ],
+    "modules" : [
+        {
+            "name" : "libgsf",
+            "buildsystem" : "autotools",
+            "config-opts" : [
+                "--disable-introspection",
+                "--disable-gtk-doc",
+                "--disable-gtk-doc-html",
+                "--disable-gtk-doc-pdf",
+                "--disable-scrollkeeper"
+            ],
+            "sources" : [
+                {
+                    "type" : "archive",
+                    "url" : "https://download.gnome.org/sources/libgsf/1.14/libgsf-1.14.53.tar.xz",
+                    "sha256" : "0eb59a86e0c50f97ac9cfe4d8cc1969f623f2ae8c5296f2414571ff0a9e8bcba"
+                }
+            ]
+        },
+        {
+            "name" : "gcab",
+            "buildsystem" : "meson",
+            "sources" : [
+                {
+                    "type" : "archive",
+                    "url" : "https://download.gnome.org/sources/gcab/1.6/gcab-1.6.tar.xz",
+                    "sha256" : "2f0c9615577c4126909e251f9de0626c3ee7a152376c15b5544df10fc87e560b"
+                }
+            ]
+        },
+        {
+            "name" : "msitools",
+            "buildsystem" : "meson",
+            "sources" : [
+                {
+                    "type" : "archive",
+                    "url" : "https://download.gnome.org/sources/msitools/0.106/msitools-0.106.tar.xz",
+                    "sha256" : "1ed34279cf8080f14f1b8f10e649474125492a089912e7ca70e59dfa2e5a659b"
+                }
+            ]
+        },
+        {
+            "name" : "mssl7-companion",
+            "builddir" : true,
+            "buildsystem" : "meson",
+            "sources" : [
+                {
+                    "type" : "git",
+                    "url" : "file:///home/felix/Documents/Projects/mss7/msl7-companion"
+                }
+            ],
+            "config-opts" : [
+                "--libdir=lib"
+            ]
+        }
+    ],
+    "build-options" : {
+        "env" : {        }
+    }
+}

@@ -1,0 +1,8 @@
+# List of source files containing translatable strings.
+# Please keep this file sorted alphabetically.
+data/dev.niederer.Companion.desktop.in
+data/dev.niederer.Companion.metainfo.xml.in
+data/dev.niederer.Companion.gschema.xml.in
+src/main.py
+src/window.py
+src/window.ui

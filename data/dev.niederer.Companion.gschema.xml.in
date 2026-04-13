@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="mssl7-companion">
+  <schema id="dev.niederer.Companion" path="/dev/niederer/Companion/">
+    <key name="dry-run" type="b">
+      <default>@DRY_RUN_DEFAULT@</default>
+      <summary>Enable dry-run mode</summary>
+      <description>Prevents firmware operations from applying real changes.</description>
+    </key>
+  </schema>
+</schemalist>
