@@ -60,7 +60,7 @@ class Mssl7CompanionApplication(Adw.Application):
 
     def on_about_action(self, *args):
         """Callback for the app.about action."""
-        about = Adw.AboutDialog(application_name='Mssl7-companion',
+        about = Adw.AboutDialog(application_name='Companion',
                                 application_icon='dev.niederer.Companion',
                                 developer_name='Felix',
                                 version='0.1.0',

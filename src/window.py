@@ -31,6 +31,7 @@ from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
+from .firmware import InitramfsMethod
 from .firmware import MissingDependencyError
 from .firmware import SurfaceLaptop7FirmwareManager
 from .firmware import get_missing_dependency_prompt
@@ -51,6 +52,7 @@ class Mssl7CompanionWindow(Adw.ApplicationWindow):
         super().__init__(**kwargs)
         self.settings = Gio.Settings.new('dev.niederer.Companion')
         self._worker = None
+        self._active_dialog = None
         firmware_stack_page = self.content_stack.get_page(self.firmware_page)
         firmware_stack_page.set_name('firmware')
         firmware_stack_page.set_title(_('Firmware'))
@@ -156,7 +158,51 @@ class Mssl7CompanionWindow(Adw.ApplicationWindow):
         self._set_busy(False, _('Firmware %(action)s complete.') % {
             'action': result.action
         }, 1.0)
-        self.show_message_dialog(result.summary_heading, result.summary_body)
+        if not result.dry_run and result.initramfs_detection:
+            if result.initramfs_detection.methods:
+                self.show_initramfs_dialog(result)
+            else:
+                self.show_message_dialog(
+                    result.summary_heading,
+                    result.summary_body
+                    + '\n\n'
+                    + _('No supported initramfs update tool was detected on the host.'),
+                )
+        else:
+            self.show_message_dialog(result.summary_heading, result.summary_body)
+        return False
+
+    def _run_initramfs_update(self, method):
+        manager = SurfaceLaptop7FirmwareManager(
+            self._queue_log_update,
+            self._queue_progress_update,
+        )
+
+        try:
+            command_text = manager.run_initramfs_update(method)
+        except Exception as error:  # pragma: no cover - UI callback path
+            GLib.idle_add(self._finish_initramfs_error, str(error))
+            return
+
+        GLib.idle_add(self._finish_initramfs_success, method, command_text)
+
+    def _finish_initramfs_error(self, message):
+        self._worker = None
+        self._set_busy(False, _('Initramfs update failed.'), 0.0)
+        self.show_message_dialog(_('Initramfs Update Failed'), message)
+        return False
+
+    def _finish_initramfs_success(self, method, command_text):
+        self._worker = None
+        self._set_busy(False, _('Initramfs update complete.'), 1.0)
+        self.show_message_dialog(
+            _('Initramfs Updated'),
+            _('The host initramfs was rebuilt using %(tool)s.\n\nCommand:\n%(command)s')
+            % {
+                'tool': method.title,
+                'command': command_text,
+            },
+        )
         return False
 
     def _set_busy(self, busy, status, fraction):
@@ -188,4 +234,72 @@ class Mssl7CompanionWindow(Adw.ApplicationWindow):
         dialog.add_response('close', _('Close'))
         dialog.set_default_response('close')
         dialog.set_close_response('close')
+        self._active_dialog = dialog
+        dialog.connect('response', self._on_dialog_response)
         dialog.present()
+
+    def show_initramfs_dialog(self, result):
+        detection = result.initramfs_detection
+        dialog = Adw.MessageDialog.new(
+            self,
+            _('Rebuild Initramfs?'),
+            _(
+                'Firmware installation finished on %(os_name)s.\n\n'
+                'The detected initramfs method is shown first. '
+                'Choose a method to continue or skip this step.'
+            ) % {
+                'os_name': detection.os_name,
+            },
+        )
+
+        for method in detection.methods:
+            response_id = f'initramfs:{method.key}'
+            label = _('%(tool)s (Recommended)') % {
+                'tool': method.title,
+            } if method.key == detection.detected_key else method.title
+            dialog.add_response(response_id, label)
+            if method.key == detection.detected_key:
+                dialog.set_response_appearance(
+                    response_id,
+                    Adw.ResponseAppearance.SUGGESTED,
+                )
+                dialog.set_default_response(response_id)
+
+        dialog.add_response('skip', _('Skip'))
+        dialog.set_close_response('skip')
+        dialog.connect('response', self._on_initramfs_dialog_response, detection)
+        self._active_dialog = dialog
+        dialog.present()
+
+    def _on_initramfs_dialog_response(self, dialog, response, detection):
+        self._active_dialog = None
+        if response == 'skip':
+            self._append_log(_('Initramfs rebuild skipped by user.'))
+            return
+
+        method_key = response.split(':', 1)[1]
+        method = next(
+            (candidate for candidate in detection.methods if candidate.key == method_key),
+            None,
+        )
+        if method is None:
+            return
+
+        self._append_log(
+            _('Selected initramfs tool: %(tool)s') % {'tool': method.title}
+        )
+        self._set_busy(
+            True,
+            _('Running initramfs update with %(tool)s...') % {'tool': method.title},
+            0.0,
+        )
+        self._worker = threading.Thread(
+            target=self._run_initramfs_update,
+            args=(method,),
+            daemon=True,
+        )
+        self._worker.start()
+
+    def _on_dialog_response(self, dialog, _response):
+        if self._active_dialog is dialog:
+            self._active_dialog = None

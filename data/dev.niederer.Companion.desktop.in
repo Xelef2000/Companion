@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Mssl7-companion
+Name=Companion
 Exec=mssl7-companion
 Icon=dev.niederer.Companion
 Terminal=false
